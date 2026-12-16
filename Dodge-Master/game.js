@@ -83,7 +83,8 @@ let pos=o.attributes.position,uv=o.attributes.uv
 for(let i=0;i<pos.count;i++){let u=uv.getX(i)-.5,v=1-uv.getY(i);pos.setXYZ(i,u*width*(.65+.53*v)+amp*v*v*sin(t*2+v*4),top-length*v+.05*sin(u*6+1)*v*v,back*((back<0?.236:.24)+.19*v+(.035+.035*v)*sin(u*24+v*2+t*.72)+amp*v*v*(1+sin(t*4+u*7))))}
 pos.needsUpdate=true;o.computeVertexNormals()}
 const skirt=mesh(chest,new G.PlaneGeometry(1,1,18,12),cloth)
-let blade
+let blade,shield
+const solid=[]
 for(let s of [-1,1]){
 const hip=group(body,s*.139,.925,0),knee=group(hip,0,-.415,0),arm=group(chest,.295*s,.324,0),elbow=group(arm,0,-.315,0)
 limbs.push({hip,knee,arm,elbow,s})
@@ -114,12 +115,28 @@ for(let j of [-1,1])egg(blade,gold,.182*j,.126,0,.026,.026,.026)
 profile(blade,steel,.14,[[0,.051],[.79,.034],[.958,0]],.38,4)
 box(blade,iron,0,.47,.017,.011,.65,.004)
 }else{
-let shield=group(elbow,.08,-.293,.068);shield.rotation.x=.99;shield.rotation.y=.44
+shield=group(elbow,.08,-.293,.068);shield.rotation.x=.99;shield.rotation.y=.44
 const shape=new G.Shape();shape.moveTo(-.31,.324);shape.lineTo(0,.397);shape.lineTo(.31,.324);shape.bezierCurveTo(.32,-.1,.245,-.29,0,-.458);shape.bezierCurveTo(-.245,-.29,-.32,-.1,-.31,.324)
 for(let i=0;i<3;i++){let o=mesh(shield,new G.ExtrudeGeometry(shape,{depth:.027,bevelThickness:.009,bevelSize:.009,bevelSegments:3}),[iron,gold,cloth][i],0,0,i*.017);o.scale.setScalar(1-i*.066)}
 cross(shield,0,.058,.083,2.22)
 for(let i=0;i<16;i++){let pt=shape.getPointAt(i/16);egg(shield,gold,pt.x*.82,pt.y*.82,.075,.012,.012,.012)}
 }}
+// Cache the rigid surfaces once. Avoid casting against cloth or plume.
+body.traverse(o=>{
+ if(o.isMesh&&o.material!==cloth&&o.material!==dark&&o.geometry!==trim)solid.push(o)
+})
+function groundClearance(){
+ body.updateWorldMatrix(true,true)
+ let lowest=0
+ for(let o of solid){
+  const e=o.matrixWorld.elements,a=o.geometry.attributes.position.array
+  if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()
+  const b=o.geometry.boundingSphere,c=b.center
+  if(e[1]*c.x+e[5]*c.y+e[9]*c.z+e[13]-b.radius*hypot(e[1],e[5],e[9])>=lowest)continue
+  for(let i=0;i<a.length;i+=3)lowest=Math.min(lowest,e[1]*a[i]+e[5]*a[i+1]+e[9]*a[i+2]+e[13])
+ }
+ return -lowest
+}
 let wide=false,W,H,S,X,Y,t=0,time,x,z,life,score,balls,fx,cd,r,ax,az,slash,hurt,next,wave,mode='ready',keys={},jx=0,jz=0,record=0,audio
 try{record=+localStorage.dmBest||0}catch{}
 function sound(f,d=.13){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.type='triangle';o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.35,audio.currentTime+d);g.gain.value=.13;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
@@ -134,33 +151,163 @@ function begin(){if(mode==='play')return;try{audio??=new AudioContext();audio.re
 $('#view').onclick=()=>{wide=!wide}
 $('#start').onclick=begin;$('#pause').onclick=()=>state('pause');window.onblur=()=>{if(mode==='play')state('pause')}
 function dir(){let a=jx+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),b=jz+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0),l=hypot(a,b)||1;return [a/l,b/l]}
-function dodge(){if(cd>0||mode!=='play')return;[ax,az]=dir();if(!ax&&!az)az=-1;r=.43;cd=.8;sound(310,.24)}
+// Roll timing: compress, transfer to shoulder, cross the back, plant, rise.
+const duration=.74
+const ease=(a,b,x)=>{let k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)}
+const blend=(a,b,k)=>a+(b-a)*k
+const wrap=a=>Math.atan2(sin(a),cos(a))
+let previousYaw=0,lastTurn=-1, startYaw=0,turn=0,backward=false,side=0,lead=1,travel=0,initialRun=0
+function dodge(){
+ if(cd>0||mode!=='play')return
+ ;[ax,az]=dir();initialRun=hypot(ax,az)
+ if(!initialRun){ax=sin(facing);az=cos(facing);lastTurn=-1}
+ startYaw=facing
+ let delta=wrap(Math.atan2(ax,az)-(t-lastTurn<.18?previousYaw:facing))
+ side=sin(delta);backward=cos(delta)<-.66
+ turn=wrap(Math.atan2(ax,az)-startYaw-(backward?PI:0))
+ lead=Math.abs(side)>.24?Math.sign(side):-1
+ // Limit overshoot when the knight is already against the rail.
+ let dot=ax*x+az*z
+ travel=Math.min(4.85,Math.max(0,Math.sqrt(Math.max(0,dot*dot+7.45**2-x*x-z*z))-dot))
+ r=duration;cd=.82;slash=0;sound(220,.18)
+}
+const progress=()=>Math.max(0,Math.min(1,1-r/duration))
+const distanceAt=p=>.08*p+.92*ease(.045,.955,p)
+function rollStep(dt){
+ let a=progress();r=Math.max(0,r-dt);let p=progress()
+ let ds=travel*(distanceAt(p)-distanceAt(a))
+ x+=ax*ds;z+=az*ds
+ for(let moment of [.32,.54,.79])if(a<moment&&p>=moment){
+   sound(moment===.32?92:128,.085)
+   for(let j=0;j<7;j++)fx.push([x-ax*.18,z-az*.18,random()*2-1-ax,random()*2-1-az,.24+random()*.1,'dust'])
+ }
+}
+const localUp=new V(0,1,0),groundPoint=new V()
+function plant(){
+ body.updateWorldMatrix(true,true)
+ let floor=Infinity
+ function contact(node,x,y,z,radius){
+   let yWorld=groundPoint.set(x,y,z).applyMatrix4(node.matrixWorld).y
+   floor=Math.min(floor,yWorld-radius)
+ }
+ contact(body,0,.96,-.04,.239)
+ contact(body,0,1.11,-.05,.19)
+ contact(chest,0,.28,0,.219)
+ contact(head,0,.035,0,.215)
+ contact(head,0,.189,0,.067)
+ contact(chest,0,.415,-.08,.15)
+ for(let {hip,knee,arm,elbow} of limbs){
+   contact(hip,0,-.12,0,.136)
+   contact(knee,0,0,.045,.115)
+   contact(knee,0,-.456,0,.073)
+   contact(knee,0,-.45,.156,.067)
+   contact(arm,0,0,0,.166)
+   contact(arm,0,-.13,0,.14)
+   contact(elbow,0,0,0,.091)
+   contact(elbow,0,-.31,0,.077)
+ }
+ return floor
+}
+function pose(dt){
+ const [u,v]=dir(),active=r>0,p=active?progress():1
+ let run=active?initialRun*(1-ease(0,.16,p))+hypot(u,v)*ease(.82,1,p):hypot(u,v)
+ const attack=slash>0?sin(PI*slash/.48):0
+ if(!active&&run){facing+=wrap(Math.atan2(u,v)-facing)*(1-Math.exp(-dt*14));step+=dt*13}
+ let fold=ease(.01,.29,p)*(1-ease(.68,.99,p))
+ let curl=ease(.11,.37,p)*(1-ease(.57,.89,p))
+ let shift=ease(0,.29,p)*(1-ease(.68,1,p))
+ let phase=backward?1-p:p
+ let lean=ease(.035,.31,phase)*(1-ease(.56,.98,phase))
+ let sign=backward?-1:1
+ let spin=T*(.065*ease(.035,.26,phase)+.85*ease(.175,.77,phase)+.085*ease(.68,.914,phase))
+ const yaw=active?startYaw+turn*shift-.42*side*fold:facing
+ pivot.position.set(x,1+.034*run*Math.abs(sin(step)),z)
+ pivot.rotation.set(0,0,0)
+ if(active)pivot.quaternion.setFromAxisAngle(new V(az,0,-ax),backward?T-spin:spin)
+ body.rotation.set(0,yaw,0)
+ // Drop one shoulder and let the opposite hip lead the exit.
+ const twist=lead*sign*(1-2*ease(.37,.71,p))
+ chest.rotation.order='YXZ'
+ chest.rotation.set(.012*sin(2*t)+.14*run+.55*fold+.61*lean,
+   .07*sin(t*1.6)-attack*1.34-.51*twist*fold,-lead*(.52+.2*Math.abs(side))*lean)
+ head.position.set(-lead*.094*curl,.57-.111*curl,.015+.081*curl)
+ head.rotation.set(-.055+1.05*fold,.12*sin(t*.87)+.13-lead*.77*fold,lead*.24*curl)
+ for(let {hip,knee,arm,elbow,s} of limbs){
+   let gait=s*sin(step)*run,lag=s*lead*.042
+   let squat=ease(0,.23+lag,p)*(1-ease(.71+lag,1,p))
+   let tuck=ease(.18+lag,.415+lag,p)*(1-ease(.55+lag,.84+lag,p))
+   hip.rotation.z=s*(.145+.14*fold)
+   hip.rotation.x=gait*.61-run*.24-.095-.91*squat-.74*tuck+.32*s*twist*fold
+   knee.rotation.x=.15+run*Math.max(0,-gait)*.9+1.34*squat+.83*tuck-.25*s*twist*fold
+   arm.rotation.z=s*(.18+attack*.41+.115*fold)
+   arm.rotation.x=-gait*.45-.07-(s<0?attack:0)-.43*fold-.24*s*twist*lean
+   elbow.rotation.x=blend(s<0?-.76-attack*.27:-.99,-1.73,fold)
+ }
+ blade.rotation.set(1.03+attack*1.3,.02,.59-attack*1.8)
+ shield.rotation.set(.99,.44,0)
+ if(active){
+   pivot.position.y-=(plant()-.01)*ease(0,.06,p)*(1-ease(.94,1,p))
+   pivot.updateWorldMatrix(true,true)
+   // Fold gear close, limiting the tip's downward travel in world coordinates.
+   let grip=blade.getWorldPosition(new V()),q=blade.getWorldQuaternion(new G.Quaternion())
+   let tip=localUp.clone().applyQuaternion(q)
+   let aim=new V(-cos(yaw),.09,sin(yaw)).normalize()
+   let safe=tip.clone().lerp(aim,fold)
+   safe.y=Math.max(.018-grip.y/1.12,safe.y);safe.normalize()
+   if(safe.y<0&&-safe.y*1.11>grip.y-.01){safe.y=.02;safe.normalize()}
+   let turnBlade=new G.Quaternion().setFromUnitVectors(tip,safe)
+   blade.quaternion.copy(blade.parent.getWorldQuaternion(new G.Quaternion()).invert().multiply(turnBlade).multiply(q))
+   let h=shield.getWorldPosition(new V()).y
+   if(h<.52){
+     let normal=new V(0,0,1).applyQuaternion(shield.getWorldQuaternion(new G.Quaternion()))
+     let up=new V(0,normal.y<0?-1:1,0)
+     let fix=new G.Quaternion().setFromUnitVectors(normal,up)
+     let orig=shield.getWorldQuaternion(new G.Quaternion())
+     shield.quaternion.copy(shield.parent.getWorldQuaternion(new G.Quaternion()).invert().multiply(new G.Quaternion().slerp(fix,1-ease(.19,.52,h))).multiply(orig))
+   }
+ }
+ drape(capeGeo,0,1.02-.22*fold,.435,1.145-.56*fold,-1,.065+run*.25+.11*lean)
+ drape(skirt.geometry,0,.38,-.19,.39-.22*fold,1,.014)
+ if(active){
+   pivot.position.y+=groundClearance()
+   chest.updateWorldMatrix(true,false)
+   let inv=chest.matrixWorld.clone().invert()
+   for(let g of [capeGeo,skirt.geometry]){
+     let pos=g.attributes.position
+     for(let i=0;i<pos.count;i++){
+       groundPoint.fromBufferAttribute(pos,i).applyMatrix4(chest.matrixWorld)
+       if(groundPoint.y<.021){groundPoint.y=.021;groundPoint.applyMatrix4(inv);pos.setXYZ(i,groundPoint.x,groundPoint.y,groundPoint.z)}
+     }
+   }
+ }
+ return attack
+}
 function hit(){if(slash>0||r>0||mode!=='play')return;slash=.48;sound(950)}
- window.onkeydown=e=>{keys[e.code]=1;if(e.repeat)return;if(e.code==='KeyP'||e.code==='Escape'){if(mode==='play')state('pause');else if(mode==='pause')begin()}if(e.code==='Space'){e.preventDefault();mode==='play'?dodge():begin()}if(e.code==='KeyJ')hit();if(e.code==='KeyC')wide=!wide}
+ window.onkeydown=e=>{if(!e.repeat&&/^(Key[ASDW]|Arrow)/.test(e.code)&&t-lastTurn>.16){previousYaw=facing;lastTurn=t}keys[e.code]=1;if(e.repeat)return;if(e.code==='KeyP'||e.code==='Escape'){if(mode==='play')state('pause');else if(mode==='pause')begin()}if(e.code==='Space'){e.preventDefault();mode==='play'?dodge():begin()}if(e.code==='KeyJ')hit();if(e.code==='KeyC')wide=!wide}
  window.onkeyup=e=>keys[e.code]=0
 $('#cut').onpointerdown=hit;$('#roll').onpointerdown=dodge
 let pad=$('#pad')
-pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove(e)}
+pad.onpointerdown=e=>{previousYaw=facing;lastTurn=t;pad.setPointerCapture(e.pointerId);pad.onpointermove(e)}
 pad.onpointermove=e=>{if(!pad.hasPointerCapture(e.pointerId))return;let b=pad.getBoundingClientRect(),a=e.clientX-b.x-58,d=e.clientY-b.y-58,l=Math.max(34,hypot(a,d));jx=a/l;jz=d/l;$('i').style.transform='translate('+jx*34+'px,'+jz*34+'px)'}
 pad.onlostpointercapture=()=>{jx=jz=0;$('i').style.transform=''}
 function burst(a,b,color){for(let i=0;i<16;i++)fx.push([a,b,random()*8-4,random()*8-4,.5,color])}
 function update(dt){
-time+=dt;cd-=dt;r-=dt;slash-=dt;hurt-=dt;next-=dt
+time+=dt;cd-=dt;slash-=dt;hurt-=dt;next-=dt
 let [u,v]=dir()
-if(r>0){u=ax*2.35;v=az*2.35;fx.push([x,z,0,0,.24,'#69fffc'])}
+if(r>0){rollStep(dt);u=v=0}
 x+=u*dt*5;z+=v*dt*5;let L=Math.max(1,hypot(x,z)/7.45);x/=L;z/=L
 if(next<=0){next=Math.max(.45,1.6-time*.025);wave++;let angle=random()*T
 for(let k=0;k<(wave%5===0?3:1);k++){let a=angle+k*T/3,b=8.4*cos(a),d=8.4*sin(a),s=(3.4+Math.min(time*.07,4))/hypot(x-b,z-d);balls.push({a:b,b:d,u:(x-b)*s,v:(z-d)*s,wait:.65,red:wave%3===0})}}
 for(let o of balls){if((o.wait-=dt)>0)continue;o.a+=o.u*dt;o.b+=o.v*dt;let l=hypot(x-o.a,z-o.b)
 if(!o.red&&slash>.2&&l<2.65){score+=25;o.gone=true;burst(o.a,o.b,'#ffdb86');sound(1280)}
-else if(l<1.05){o.gone=true;if(r>0){score+=40;burst(x,z,'#75ffff');sound(1500)}else if(hurt<=0){hurt=1.25;life--;sound(115,.4);burst(x,z,'#ff4166')}}
+else if(l<1.05){o.gone=true;if(r>0&&progress()<.86){score+=40;burst(x,z,'#75ffff');sound(1500)}else if(hurt<=0){hurt=1.25;life--;sound(115,.4);burst(x,z,'#ff4166')}}
 else if(hypot(o.a,o.b)>9){o.gone=true;score+=5}}
 balls=balls.filter(o=>!o.gone);fx=fx.filter(f=>(f[4]-=dt)>0);hud();if(!life)state('dead')}
 $('#start').disabled=false;$('#start').textContent='ENTER ARENA   ◆'
 function resize(){
 W=innerWidth;H=innerHeight;camera.aspect=W/H;renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(W,H);camera.updateProjectionMatrix()}
 window.onresize=resize;resize()
-const fire=new G.MeshBasicMaterial({color:0xff4214}),light=new G.MeshBasicMaterial({color:0xffeba6}),marks=[],sparks=[]
+const dust=mat(0xc99860),fire=new G.MeshBasicMaterial({color:0xff4214}),light=new G.MeshBasicMaterial({color:0xffeba6}),marks=[],sparks=[]
 function glow(){
 let cv=document.createElement('canvas');cv.width=cv.height=128;let g=cv.getContext('2d'),v=g.createRadialGradient(64,64,0,64,64,64)
 v.addColorStop(0,'white');v.addColorStop(.22,'#ffffffa0');v.addColorStop(.52,'#ffffff38');v.addColorStop(1,'#ffffff00');g.fillStyle=v;g.fillRect(0,0,128,128);return new G.CanvasTexture(cv)}
@@ -177,26 +324,9 @@ arc.rotation.x=-PI/2;arc.castShadow=false
 let facing=-.45,step=0
 function animate(dt){
 const intro=mode==='ready',portrait=W/H<.8
-let [u,v]=dir(),run=hypot(u,v),roll=r>0?sin(PI*r/.43):0,attack=slash>0?sin(PI*slash/.48):0
-if(run&&!roll){let target=Math.atan2(u,v);facing+=Math.atan2(sin(target-facing),cos(target-facing))*Math.min(1,dt*16);step+=dt*13}
-pivot.position.set(x,1-.26*roll+.048*run*Math.abs(sin(step)),z)
-pivot.rotation.set(0,0,0)
-if(r>0)pivot.quaternion.setFromAxisAngle(new V(az,0,-ax),T*(1-r/.43))
-body.rotation.y=facing
-chest.rotation.y=.07*sin(t*1.6)-attack*1.34;chest.rotation.x=.01*sin(2*t)+.14*run+.73*roll
-head.rotation.y=.12*sin(t*.87)+.13;head.rotation.x=-.055+.45*roll
-for(let {hip,knee,arm,elbow,s} of limbs){
-let gait=s*sin(step)*run
-hip.rotation.z=s*.145;hip.rotation.x=gait*.61-run*.24-roll*1.4-.095
-knee.rotation.x=.15+run*Math.max(0,-gait)*.9+roll*1.68
-arm.rotation.z=s*(.18+attack*.41);arm.rotation.x=-gait*.45-.07-.42*roll-(s<0?attack:0)
-elbow.rotation.x=s<0?-.76-attack*.27:-.99
-}
-blade.rotation.set(1.03+attack*1.3,.02,.59-attack*1.8)
-drape(capeGeo,0,1.02,.435,1.145,-1,.065+run*.25)
-drape(skirt.geometry,0,.38,-.19,.39,1,.014)
+const attack=pose(dt)
 arc.visible=slash>.2;arc.material.opacity=attack*.74;arc.rotation.z=slash*11
-$('#meter').style.transform='scaleX('+(1-Math.max(0,cd)/.8)+')';$('#flash').style.opacity=Math.max(0,(hurt-.93)*2)
+$('#meter').style.transform='scaleX('+(1-Math.max(0,cd)/.82)+')';$('#flash').style.opacity=Math.max(0,(hurt-.93)*2)
 for(let i=0;i<Math.max(marks.length,balls.length);i++){
 let m=marks[i]??=projectile(),o=balls[i];m.g.visible=!!o;if(!o)continue
 m.g.position.set(o.a,0,o.b);m.g.rotation.y=Math.atan2(o.u,o.v);m.trail.visible=o.wait>0
@@ -204,7 +334,7 @@ m.ring.material=m.trail.material=m.core.material=o.red?fire:light
 m.aura.material.color.set(o.red?0xff2500:0xffb000)
 m.orb.scale.setScalar(o.wait>0?.65+.2*cos(t*18):1)
 m.tail.forEach((e,j)=>{e.visible=o.wait<0;e.material=m.core.material;e.scale.setScalar(.22-j*.029);e.position.y=.068*sin(j+t*21)})}
-for(let i=0;i<Math.max(sparks.length,fx.length);i++){let e=sparks[i]??=egg(scene,light,0,0,0,.03,.03,.03),f=fx[i];e.visible=!!f;if(!f)continue;e.position.set(f[0]+f[2]*(.5-f[4]),.1+f[4]*2,f[1]+f[3]*(.5-f[4]));e.scale.setScalar(f[4]*.17);e.material=f[5]==='#ff4166'?fire:light}
+for(let i=0;i<Math.max(sparks.length,fx.length);i++){let e=sparks[i]??=egg(scene,light,0,0,0,.03,.03,.03),f=fx[i];e.visible=!!f;if(!f)continue;e.position.set(f[0]+f[2]*(.5-f[4]),.1+f[4]*2,f[1]+f[3]*(.5-f[4]));e.scale.setScalar(f[4]*.17);e.material=f[5]==='dust'?dust:f[5]==='#ff4166'?fire:light;if(f[5]==='dust'){e.position.y=.035+(.34-f[4])*.55;e.scale.setScalar(f[4]*.115)}}
 if(intro){
 camera.fov=portrait?44:36;let dist=portrait?4.35:4.09
 camera.position.set(0,1.175,dist);camera.lookAt(0,portrait?.27:1.16,0)
