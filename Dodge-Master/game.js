@@ -108,12 +108,32 @@ egg(elbow,coal,0,-.315,0,.075,.091,.075)
 for(let i=0;i<4;i++)egg(elbow,steel,.043*s,-.278-i*.025,.025,.043,.021,.058)
 if(s<0){
 blade=group(elbow,0,-.313,.01)
-profile(blade,leather,0,[[-.2,.021],[.14,.022]])
-egg(blade,gold,0,-.21,0,.043,.054,.043)
-box(blade,gold,0,.125,0,.36,.036,.045)
-for(let j of [-1,1])egg(blade,gold,.182*j,.126,0,.026,.026,.026)
-profile(blade,steel,.14,[[0,.051],[.79,.034],[.958,0]],.38,4)
-box(blade,iron,0,.47,.017,.011,.65,.004)
+// Knight's equipment, modelled in the same local space as the gauntlet.
+const silver=mat(0xc6d3df,.82,.28,{side:G.DoubleSide}),glint=mat(0xf0f6ff,.68,.21,{side:G.DoubleSide,emissive:0x222932}),blueSteel=mat(0x647687,.79,.34,{side:G.DoubleSide})
+profile(blade,leather,0,[[-.19,.025],[-.09,.023],[.08,.026],[.12,.03]],.86)
+for(let j=0;j<12;j++)rim(blade,j%11===0?gold:iron,-.174+j*.026,.025,.022,.003).rotation.z=.14
+profile(blade,iron,-.22,[[-.056,0],[-.043,.035],[0,.053],[.043,.032],[.06,.024]],.68,12)
+for(let s of [-1,1]){
+ egg(blade,gold,0,-.22,s*.031,.029,.029,.009)
+ egg(blade,cloth,0,-.22,s*.039,.014,.014,.006)
+ const sweep=new G.CatmullRomCurve3([new V(0,.132,0),new V(s*.079,.134,0),new V(s*.153,.116,0),new V(s*.198,.087,0)])
+ mesh(blade,new G.TubeGeometry(sweep,10,.018,8),iron)
+ egg(blade,gold,s*.195,.089,0,.023,.024,.024)
+}
+egg(blade,gold,0,.13,0,.063,.038,.035)
+egg(blade,iron,0,.132,0,.041,.031,.041)
+for(let side of [-1,1]){
+ let levels=[[.15,.052,.014],[.24,.049,.014],[.84,.033,.009],[1.015,.023,.006],[1.145,.0001,.0001]]
+ let facets=[[-1,0],[-.74,.76],[-.23,1],[-.13,.62],[.13,.62],[.23,1],[.74,.76],[1,0]]
+ for(let i=0;i<facets.length-1;i++){
+  let vertices=[]
+  function point(j,k){let [y,w,d]=levels[j],[a,b]=facets[k];return [side*a*w,y,side*b*d]}
+  for(let j=0;j<levels.length-1;j++)for(let [a,b] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]])vertices.push(...point(j+a,i+b))
+  let geo=new G.BufferGeometry()
+  geo.setAttribute('position',new G.Float32BufferAttribute(vertices,3));geo.computeVertexNormals()
+  mesh(blade,geo,[glint,silver,blueSteel,blueSteel,blueSteel,silver,glint][i])
+ }
+}
 }else{
 shield=group(elbow,.08,-.293,.068);shield.rotation.x=.99;shield.rotation.y=.44
 const shape=new G.Shape();shape.moveTo(-.31,.324);shape.lineTo(0,.397);shape.lineTo(.31,.324);shape.bezierCurveTo(.32,-.1,.245,-.29,0,-.458);shape.bezierCurveTo(-.245,-.29,-.32,-.1,-.31,.324)
@@ -140,7 +160,25 @@ function groundClearance(){
 let wide=false,W,H,S,X,Y,t=0,time,x,z,life,score,balls,fx,cd,r,ax,az,slash,hurt,next,wave,mode='ready',keys={},jx=0,jz=0,record=0,audio
 try{record=+localStorage.dmBest||0}catch{}
 function sound(f,d=.13){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.type='triangle';o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.35,audio.currentTime+d);g.gain.value=.13;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
-function reset(){time=x=z=score=cd=r=slash=hurt=wave=0;life=3;next=.6;balls=[];fx=[];hud()}
+let potion=null,spawnIn=0,healed=0
+function potionStep(dt){
+ healed=Math.max(0,healed-dt)
+ if(!potion){
+  spawnIn-=dt
+  if(spawnIn>0)return
+  // Sample uniformly by area, keeping a clear space around the player.
+  for(let i=0;i<24;i++){
+   let a=random()*T,d=6.55*Math.sqrt(random()),px=cos(a)*d,pz=sin(a)*d
+   if(hypot(px-x,pz-z)<2||balls.some(b=>hypot(px-b.a,pz-b.b)<1.2))continue
+   potion={x:px,z:pz};break
+  }
+ }
+ if(potion&&life>0&&life<3&&hypot(x-potion.x,z-potion.z)<.97){
+  life++;healed=1.25;burst(potion.x,potion.z,'heal')
+  potion=null;spawnIn=7+4*random();sound(900,.34)
+ }
+}
+function reset(){potion=null;spawnIn=2+random()*1.5;healed=0;time=x=z=score=cd=r=slash=hurt=wave=0;life=3;next=.6;balls=[];fx=[];hud()}
 function hud(){let health='♥'.repeat(life)+'♡'.repeat(3-life);if($('#hp').textContent!==health)$('#hp').textContent=health;let points=String(score).padStart(4,'0');if($('#pts').textContent!==points)$('#pts').textContent=points}
 reset()
 function state(m){mode=m;let play=m==='play';$('main').hidden=$('#shade').hidden=play;$('#warn').hidden=!play;$('header').hidden=!play;document.body.classList.toggle('play',play);$('#best').textContent=record?'Best   '+record:'';$('footer').hidden=!play;$('#pause').style.visibility=play?'visible':'hidden';$('#keys').hidden=!play&&H<530;keys={};jx=jz=0;$('i').style.transform=''
@@ -243,7 +281,10 @@ function pose(dt){
    arm.rotation.x=-gait*.45-.07-(s<0?attack:0)-.43*fold-.24*s*twist*lean
    elbow.rotation.x=blend(s<0?-.76-attack*.27:-.99,-1.73,fold)
  }
- blade.rotation.set(1.03+attack*1.3,.02,.59-attack*1.8)
+ // Keep the upright diagonal fixed relative to the knight, independent of arm swing.
+ const rest=body.getWorldQuaternion(new G.Quaternion()).multiply(new G.Quaternion().setFromAxisAngle(new V(0,0,1),PI/4))
+ blade.quaternion.copy(blade.parent.getWorldQuaternion(new G.Quaternion()).invert().multiply(rest))
+ if(attack>0)blade.quaternion.slerp(new G.Quaternion().setFromEuler(new G.Euler(2.33,.02,-1.21)),attack)
  shield.rotation.set(.99,.44,0)
  if(active){
    pivot.position.y-=(plant()-.01)*ease(0,.06,p)*(1-ease(.94,1,p))
@@ -302,12 +343,46 @@ for(let o of balls){if((o.wait-=dt)>0)continue;o.a+=o.u*dt;o.b+=o.v*dt;let l=hyp
 if(!o.red&&slash>.2&&l<2.65){score+=25;o.gone=true;burst(o.a,o.b,'#ffdb86');sound(1280)}
 else if(l<1.05){o.gone=true;if(r>0&&progress()<.86){score+=40;burst(x,z,'#75ffff');sound(1500)}else if(hurt<=0){hurt=1.25;life--;sound(115,.4);burst(x,z,'#ff4166')}}
 else if(hypot(o.a,o.b)>9){o.gone=true;score+=5}}
-balls=balls.filter(o=>!o.gone);fx=fx.filter(f=>(f[4]-=dt)>0);hud();if(!life)state('dead')}
+potionStep(dt);balls=balls.filter(o=>!o.gone);fx=fx.filter(f=>(f[4]-=dt)>0);hud();if(!life)state('dead')}
 $('#start').disabled=false;$('#start').textContent='ENTER ARENA   ◆'
 function resize(){
 W=innerWidth;H=innerHeight;camera.aspect=W/H;renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(W,H);camera.updateProjectionMatrix()}
 window.onresize=resize;resize()
 const dust=mat(0xc99860),fire=new G.MeshBasicMaterial({color:0xff4214}),light=new G.MeshBasicMaterial({color:0xffeba6}),marks=[],sparks=[]
+const flask=group(scene),bottle=group(flask),emerald=new G.MeshBasicMaterial({color:0x57ffae}),ruby=mat(0xd21737,.21,.2,{emissive:0x640013}),glass=mat(0xcfefea,.13,.18,{transparent:true,opacity:.33,depthWrite:false})
+const flaskShape=[[0,.078],[.035,.156],[.14,.214],[.23,.206],[.325,.128],[.35,.078],[.46,.078]]
+profile(bottle,ruby,0,[...flaskShape.slice(0,4),[.275,.168],[.278,0]])
+if(gl)profile(bottle,glass,0,flaskShape)
+else profile(bottle,ruby,0,flaskShape.slice(3))
+rim(bottle,gold,.043,.166,.166,.014);rim(bottle,gold,.352,.085,.085,.017)
+rim(bottle,gold,.45,.084,.084,.016)
+profile(bottle,wood,.445,[[0,.066],[.092,.076],[.094,0]])
+egg(bottle,light,-.118,.244,.139,.021,.052,.018)
+const badge=group(bottle,0,.173,.213)
+box(badge,light,0,0,0,.186,.054,.016);box(badge,light,0,0,0,.054,.188,.017)
+const pool=mesh(flask,new G.RingGeometry(.407,.439,48),emerald,0,.025,0);pool.rotation.x=-PI/2;pool.castShadow=false
+const sign=document.createElement('span')
+sign.style.cssText='position:absolute;background:#102e25ef;color:#96ffbf;font:700 15px system-ui;line-height:24px;border:1px solid #73ffa7;border-radius:16px;text-align:center;min-width:26px;transform:translate(-50%,-50%);padding:0 5px;white-space:nowrap'
+$('#warn').appendChild(sign)
+function drawPotion(){
+ flask.visible=!!potion&&mode==='play';sign.hidden=true
+ if(healed>0&&mode==='play'){
+  sign.hidden=false;sign.textContent='+1 ♥';sign.style.left='50%';sign.style.top=(30+healed*5)+'%';return
+ }
+ if(!flask.visible)return
+ flask.position.set(potion.x,0,potion.z)
+ bottle.position.y=.19+.057*sin(3.8*t)
+ pool.scale.setScalar(1+.1*sin(t*4))
+ const q=new V(potion.x,1.12,potion.z).project(camera)
+ sign.hidden=false
+ if(q.z<1&&Math.abs(q.x)<.92&&Math.abs(q.y)<.85){
+  sign.textContent='+';sign.style.left=(1+q.x)*50+'%';sign.style.top=(1-q.y)*50+'%'
+ }else{
+  let a=Math.atan2(potion.z-z,potion.x-x)
+  sign.textContent='♥ '+['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(a*4/PI)+8)%8]
+  sign.style.left=(50+37*cos(a))+'%';sign.style.top=(50+29*sin(a))+'%'
+ }
+}
 function glow(){
 let cv=document.createElement('canvas');cv.width=cv.height=128;let g=cv.getContext('2d'),v=g.createRadialGradient(64,64,0,64,64,64)
 v.addColorStop(0,'white');v.addColorStop(.22,'#ffffffa0');v.addColorStop(.52,'#ffffff38');v.addColorStop(1,'#ffffff00');g.fillStyle=v;g.fillRect(0,0,128,128);return new G.CanvasTexture(cv)}
@@ -334,7 +409,7 @@ m.ring.material=m.trail.material=m.core.material=o.red?fire:light
 m.aura.material.color.set(o.red?0xff2500:0xffb000)
 m.orb.scale.setScalar(o.wait>0?.65+.2*cos(t*18):1)
 m.tail.forEach((e,j)=>{e.visible=o.wait<0;e.material=m.core.material;e.scale.setScalar(.22-j*.029);e.position.y=.068*sin(j+t*21)})}
-for(let i=0;i<Math.max(sparks.length,fx.length);i++){let e=sparks[i]??=egg(scene,light,0,0,0,.03,.03,.03),f=fx[i];e.visible=!!f;if(!f)continue;e.position.set(f[0]+f[2]*(.5-f[4]),.1+f[4]*2,f[1]+f[3]*(.5-f[4]));e.scale.setScalar(f[4]*.17);e.material=f[5]==='dust'?dust:f[5]==='#ff4166'?fire:light;if(f[5]==='dust'){e.position.y=.035+(.34-f[4])*.55;e.scale.setScalar(f[4]*.115)}}
+for(let i=0;i<Math.max(sparks.length,fx.length);i++){let e=sparks[i]??=egg(scene,light,0,0,0,.03,.03,.03),f=fx[i];e.visible=!!f;if(!f)continue;e.position.set(f[0]+f[2]*(.5-f[4]),.1+f[4]*2,f[1]+f[3]*(.5-f[4]));e.scale.setScalar(f[4]*.17);e.material=f[5]==='heal'?emerald:f[5]==='dust'?dust:f[5]==='#ff4166'?fire:light;if(f[5]==='dust'){e.position.y=.035+(.34-f[4])*.55;e.scale.setScalar(f[4]*.115)}}
 if(intro){
 camera.fov=portrait?44:36;let dist=portrait?4.35:4.09
 camera.position.set(0,1.175,dist);camera.lookAt(0,portrait?.27:1.16,0)
@@ -358,7 +433,7 @@ if(q.z<1&&Math.abs(q.x)<.94&&Math.abs(q.y)<.9)continue
 let a=Math.atan2(o.b-z,o.a-x),l=Math.min(W*.42/(Math.abs(cos(a))+.001),H*.34/(Math.abs(sin(a))+.001))
 el.hidden=false;el.style.cssText='left:'+(W/2+l*cos(a)-8)+'px;top:'+(H/2+l*sin(a)-9)+'px;transform:rotate('+(a+PI/2)+'rad);border-bottom-color:'+(o.red?'#ff3615':'#ffdf69')
 }
-renderer.render(scene,camera)}
+drawPotion();renderer.render(scene,camera)}
 let last=0;function frame(n){let dt=Math.min(.115,(n-last)/1000);last=n;if(mode!=='pause'){t+=dt;if(mode==='play'){let n=Math.ceil(dt/.022);for(let k=0;k<n&&mode==='play';k++)update(dt/n)}animate(dt)}requestAnimationFrame(frame)}requestAnimationFrame(frame)
 
 // CPU rasterizer for browsers that do not expose a graphics context.
