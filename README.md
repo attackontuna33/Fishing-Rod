@@ -4,6 +4,8 @@
 
 Fishing Rod, göl kıyısında birinci şahıs bakış açısıyla oynanan Türkçe bir 2D balıkçılık oyunu. Sazlıkta ve açık suda 24 balık türü keşfet. Kayıp fenerin altı parçasını topladığında özel bir av seni bekliyor.
 
+Oyun 8-bit görünümle açılır. Klasik görünüme dönmek için ana menüde sol üstteki **8-BIT** düğmesine bas veya oyun menüsünü aç. Görünüm tercihin oyun ilerlemenle birlikte kaydedilir.
+
 ## Nasıl oynanır?
 
 1. **Atış yap.** Olta At’a dokun. İbre sol yarıdayken sazlığa, sağ yarıdayken açık suya atarsın. Altın aralığı tutturursan nadir balık yakalama şansın artar.

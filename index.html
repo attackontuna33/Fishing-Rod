@@ -209,13 +209,43 @@ em{font-style:normal;font-weight:750;color:var(--gold)}
 @media(max-height:540px) and (orientation:landscape){#front{top:67%;width:205px;gap:9px}#front .btn{height:43px;min-height:39px;padding:6px 12px 8px}#front .gold{height:52px}.saveLine{font-size:13px;padding:4px}.saveLine{width:max-content}#splashLogo{top:19%;width:56vw}#frontNav{top:8px;right:10px}#banks{margin-bottom:0;padding:0 6px}#banks span{font-size:13px}#modal[data-page=clean] .sheet{width:min(96vw,780px);padding:8px 12px}#modal[data-page=clean] header{margin:0}#modal[data-page=clean] #content{display:grid;grid-template-columns:1.8fr 1fr;gap:5px 12px;align-items:center}#station{grid-column:1;grid-row:1/6;max-height:69dvh;width:100%}#tip,.steps,.prepFoot,#taskbar{margin:0}.steps span{font-size:0}.steps span:before{content:'◆';font-size:12px}.prepHead h3,.prepHead em,#tip,.prepFoot{font-size:14px}.prepFoot button.btn{font-size:13px;padding:4px 7px}}
 
 @media(min-width:671px) and (min-height:541px){#splashLogo{top:13%;width:min(80vw,870px,107dvh)}}@media(max-width:670px) and (orientation:portrait){#splashLogo{top:16%;width:min(92vw,87dvh)}}@media(max-height:540px) and (orientation:landscape){#splashLogo{top:14%;width:min(56vw,93dvh)}}
+#game.retro{--ink:#0c1028;--light:#fffbe1;--gold:#ffd15c;background:#11284f}
+#game.retro:before{display:none}
+.retro #intro{background:transparent}
+.retro .btn,.retro .box,.retro .sheet,.retro .well,.retro .item,.retro #station,.retro .questHero,.retro #depth button,.retro .saveLine,.retro #banks,.retro #hint,.retro #toast,.retro #action small,.retro .track,.retro .steps span,.retro #xp{border-radius:0}
+.retro .box,.retro .btn,.retro .sheet{border:3px solid #0c1028;box-shadow:inset 0 0 0 2px #748ad2,inset 0 5px #465b9a,inset 0 -6px #111838,0 4px #090f25;background:#1b2752}
+.retro .box,.retro .btn,.retro .saveLine{clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) calc(100% + 4px),6px calc(100% + 4px),6px calc(100% - 3px),0 calc(100% - 3px))}
+.retro #bag,.retro #quests,.retro #aim{clip-path:none}
+.retro .btn.gold{background:#ffd452;box-shadow:inset 0 0 0 3px #fff5a9,inset 0 -8px #d46a34,inset 0 -13px #ffac32,0 5px #111328;color:#391b26}
+.retro .btn.danger{background:#9e2945}
+.retro .saveLine{background:#141c42;border:3px solid #98b7ff;box-shadow:0 3px #091025}
+.retro #brand,.retro #splashLogo{filter:drop-shadow(0 5px #11172e)}
+.retro #splashLogo .ico{animation:retrofloat 2.4s steps(3) infinite}
+@keyframes retrofloat{50%{transform:translateY(-6%)}}
+.retro #modal{backdrop-filter:none;background:rgba(8,9,30,.67)}
+.retro #xp div{background:#50e6ba}
+.retro .sheet,.retro #toast,.retro #hint,.retro .saveLine,.retro #hud button,.retro #banks{font-family:Consolas,'Courier New',monospace;font-weight:700}
+.retro #front .btn{transition:none}
+.retro #front .gold:before,.retro #front .gold:after{content:'';position:absolute;top:calc(50% - 6px);height:12px;width:7px;background:#8b4121;clip-path:polygon(0 0,100% 50%,0 100%)}
+.retro #front .gold:before{left:10px}.retro #front .gold:after{right:10px;rotate:180deg}
+#mode{position:absolute;top:var(--pad);left:var(--pad);height:clamp(41px,4vw,60px);padding:0 clamp(10px,1vw,17px) 3px;gap:10px}
+#mode .px{height:clamp(11px,1.15vw,17px)}
+#mode .lcd{display:block;width:8px;height:8px;background:#57ffd4;box-shadow:0 0 0 2px #090f28}
+#mode[aria-pressed=false] .lcd{background:#8a9fc2}
+@media(max-width:1000px) and (min-width:671px) and (min-height:541px){#splashLogo{width:min(75vw,88dvh);top:16%}#mode,#frontNav{top:10px}}
+@media(max-width:670px) and (orientation:portrait){#mode,#frontNav{top:10px}#splashLogo{top:max(16%,93px)}.retro #tip,.retro .mission p{font-size:14px}.retro .steps span{font-size:11px}}
+@media(max-height:540px) and (orientation:landscape){#mode{top:8px;left:10px;height:38px;padding-inline:8px}.retro #mode .px{height:10px}}
+@media(max-width:880px){.retro .saveLine{font-size:13px;padding:8px 12px}}
+.retro #modal[data-page=clean] .sheet{max-height:96dvh}
+
+
 </style></head>
 <body>
 <main id="game">
 <canvas id="water" aria-label="Göl"></canvas>
 <section id="intro" hidden aria-label="Ana menü">
 <div id="splashLogo"></div><div id="front"></div>
-<div id="frontNav"><button id="frontSound" aria-label="Ses" class="box"></button><button id="guide" class="box" aria-label="Nasıl oynanır?"></button></div>
+<button id="mode" class="box" title="Görünümü değiştir"></button><div id="frontNav"><button id="frontSound" aria-label="Ses" class="box"></button><button id="guide" class="box" aria-label="Nasıl oynanır?"></button></div>
 </section>
 <div id="hud" hidden>
 <button class="box row" id="quests" aria-label="Görevler"></button>
@@ -565,7 +595,7 @@ dot(67,13,5,2,'#ffdf77')
 dot(75,21,6,1,ink);if(clean>1)dot(30,25,24,1,'#e58a67')
 return c
 }
-const fresh=()=>({started:false,tasks:{},sold:0,aimed:0,blocks:0,best:0,won:false,night:false,deliveries:0,orderQty:0,gold:0,xp:0,depth:0,line:0,reel:0,bait:0,fish:[],seen:Array(species.length).fill(0),sound:true});let state=fresh(),key='fishingRod.v1';
+const fresh=()=>({retro:true,started:false,tasks:{},sold:0,aimed:0,blocks:0,best:0,won:false,night:false,deliveries:0,orderQty:0,gold:0,xp:0,depth:0,line:0,reel:0,bait:0,fish:[],seen:Array(species.length).fill(0),sound:true});let state=fresh(),key='fishingRod.v1';
 try{Object.assign(state,JSON.parse(localStorage.getItem(key))||{})}catch{}
 let s=state,phase='idle',timer=0,goal=0,pull=0,tension=0,held=false,current=null,modal='',toastTimer,ac,loss=0,saveError=false;
 for(let i=0;i<species.length;i++)s.seen[i]??=0
@@ -1115,6 +1145,11 @@ g.restore()
 for(let p of fx){p.life-=dt;p.dy+=365*dt;p.x+=p.dx*dt;p.y+=p.dy*dt;circle(p.x,p.y,2+p.life*6,p.c)}
 fx=fx.filter(p=>p.life>0)
 }
+if(s.retro){
+const paint=drawer,small=make(270,144,''),sm=small.getContext('2d')
+sm.imageSmoothingEnabled=false
+drawer=dt=>{paint(dt);sm.drawImage(canvas,0,0,270,144);g.drawImage(small,0,0,540,288)}
+}
 drawer(0)
 }
 
@@ -1192,7 +1227,18 @@ ctx.restore()
 }
 }
 }
+function renderMode(){
+const b=$('mode')
+$('game').classList.toggle('retro',!!s.retro)
+b.setAttribute('aria-pressed',String(!!s.retro));b.setAttribute('aria-label',s.retro?'8-bit görünüm · Klasiğe geç':'Klasik görünüm · 8-bit yap')
+b.replaceChildren(el('span','lcd'),label(s.retro?'8-BIT':'KLASİK',s.retro?'#81ffeb':'#fff5d9'))
+}
+function flip(){
+s.retro=!s.retro;viewCache=null;resize();renderMode();save()
+}
+$('mode').onclick=flip
 function mainMenu(){
+renderMode()
 if(modal)closePanel()
 home=true;change('idle');$('hud').hidden=true;$('intro').hidden=false;$('intro').inert=false
 $('toast').hidden=true
@@ -1210,7 +1256,7 @@ second.append(label(saved?'YENİ OYUN':'NASIL OYNANIR?'))
 screen.append(second);soundIcon()
 }
 function begin(reset){
-if(reset){let sound=s.sound;s=state=fresh();s.sound=sound;saveError=false}
+if(reset){let sound=s.sound,retro=s.retro;s=state=fresh();s.sound=sound;s.retro=retro;saveError=false}
 if(modal)closePanel()
 home=false;s.started=true;$('intro').hidden=true;$('hud').hidden=false
 change('idle');save();tune([392,523,659,784])
@@ -1228,7 +1274,7 @@ if(home)return
 panel('OYUN MENÜSÜ','pause')
 content.append(el('p','center',summary()))
 if(phase!=='idle')content.append(el('p','center','Ana menüye dönersen bu atış sona erer. Sepetin ve kazandıkların kayıtlı kalır.'))
-for(let [label,fn] of [['Devam et',closePanel],['Ana menü',mainMenu],['Baştan başlat',restart]])actions(btn(label,fn,label==='Devam et'))
+for(let [label,fn] of [['Devam et',closePanel],[s.retro?'Klasik görünüme geç':'8-bit görünüme geç',()=>{flip();pauseGame()}],['Ana menü',mainMenu],['Baştan başlat',restart]])actions(btn(label,fn,label==='Devam et'))
 }
 function album(){
 panel('BALIK ALBÜMÜ','album')
@@ -1263,11 +1309,193 @@ for(let [name,tip] of [
 actions(btn(home?'Ana menü':'Göle dön',closePanel,true))
 }
 
+// Tam piksel ızgarasında statik arka plan ve hareketli göl yansımaları
+let viewCache=null
+function prepareLake(){
+ const h=216,w=Math.max(104,Math.round(innerWidth/innerHeight*h)),night=moonlit()
+ if(viewCache&&viewCache.w===w&&viewCache.night===night)return viewCache
+ const screen=make(w,h,''),p=screen.getContext('2d')
+ const pal=(night?
+ '0d1032 1c2052 343376 5752a0 817acf b2b3ed e1ffff 465396 57d4e0 98fff0 1c305d 28467e 3e67a1 518dbc 172546 19204b 302249 513957 8b5767 ad6d62 dc9566 ffd575 fff4ab 122340 19416a 24658c 3080a3 70cdda 18193a 373f75 494481 5970a2':
+ '13132f 342653 554c95 7d68b5 b994df ffa092 fff4ac f7696f ffa853 ffd278 092851 0b4775 117c98 25b2b6 152745 262052 63304a 983a44 c75b3b ed8b48 ffb65c ffd778 fff8ce 0e3546 13605d 218575 62b776 80dccc 253974 596aca 9175d9 d179ae').split(' ').map(x=>'#'+x)
+ let seed=58521
+ const rnd=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296),r=n=>Math.floor(rnd()*n)
+ function rect(x,y,a,b,c){p.fillStyle=pal[c];p.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))}
+ const dot=(x,y,c)=>rect(x,y,1,1,c),bar=(x,y,a,c)=>rect(x,y,a,1,c)
+ function disk(x,y,r,c){for(let j=-r;j<=r;j++){let k=Math.round(Math.sqrt(r*r-j*j));bar(x-k,y+j,k*2+1,c)}}
+ function bands(list){
+ let y0=0
+ for(let [y1,c] of list){rect(0,y0,w,y1-y0,c)
+ if(y0>0)for(let x=0;x<w;x+=2){dot(x,y0-1,c);if(x%4===0)dot(x+1,y0-2,c)}
+ y0=y1}
+ }
+ const sun=Math.round(w*(w<260?.45:.393)),sy=56,hz=92
+ bands(night?[[24,0],[38,1],[55,2],[70,3],[84,7],[hz,12]]:[[13,29],[28,30],[41,31],[53,5],[66,8],[78,9],[hz,21]])
+ if(night){
+ for(let i=0;i<w*.33;i++){let x=r(w),y=r(65);dot(x,y,[5,6,4][i%3])}
+ for(let x=0;x<w;x++){
+ let j=Math.round(31+6*Math.sin(x*.059)+7*Math.sin(x*.026))
+ for(let a=0;a<12;a++)if((x+3*a)%7<a*.55)dot(x,j+a, a>9?8:13)
+ }
+ }
+ function cloud(x,y,len){
+ let a=night?2:31,b=night?7:5,c=night?3:9
+ bar(x-5,y+1,len+6,c);rect(x,y-1,len,2,b)
+ let pos=0
+ while(pos<len*.78){let l=4+r(14),m=1+r(5)
+ rect(x+pos,y-m,l,m,b);if(m>2)rect(x+pos+3,y-m-2,l*.62,m,a)
+ pos+=l-1}
+ bar(x+len*.35,y+3,len*.55,c);bar(x+len+4,y-1,5,b)
+ }
+ for(let i=0;i<w/24;i++){let x=r(w+48)-48,y=15+r(51);if(y<40||x>sun+18||x<sun-75)cloud(x,y,16+r(39))}
+ for(let i=0;i<9;i++)bar(sun-30+r(40),58+r(11),4+r(20),night?7:21)
+ disk(sun,sy,11,night?4:21);disk(sun,sy,10,6)
+ if(night){disk(sun-4,sy+2,2,5);disk(sun+3,sy-4,2,5)}
+ else {bar(sun-16,sy+6,16,21);bar(sun-6,sy+8,22,9)}
+ function ridge(cx,peak,wide,front){
+ let l=front?28:2,m=front?2:3,shadow=front?1:2,shine=night?4:5,snow=night?5:6
+ let side=cx>sun?1:-1
+ let noise=0
+ for(let i=-wide;i<=wide;i++){
+ noise=clamp(noise+r(3)-1,-2,2)
+ let x=cx+i,d=Math.abs(i),height=hz-peak,top=Math.round(peak+height*d/wide+Math.sin(i*.34)+noise),cap=Math.round(peak+height*.22+3*Math.sin(i*.42)+Math.abs(i)*.27)
+ if(top>=hz)continue
+ let reflected=i*side<0
+ rect(x,top,1,hz-top,reflected?m:shadow)
+ let sep=top+r(4)+Math.floor(d*.3)
+ if(reflected){rect(x,top,1,Math.min(hz-top,2+r(4)),shine);if(sep<hz)rect(x,sep,1,hz-sep,l)}
+ if(top<cap&&top<peak+height*.4)rect(x,top,1,cap-top,reflected?snow:4)
+ if(d%6<2)for(let y=top+2;y<Math.min(hz,top+9+r(11));y++)dot(x+side*Math.floor((y-top)*.8),y,reflected?m:l)
+   if(front&&!reflected){
+    for(let y=Math.max(cap,top);y<hz;y++){
+     let edge=(y-peak)*.38+Math.sin(y*.53)*2
+     if(d<edge)dot(x,y,d<edge*.6?l:m)
+     else if(d<edge+(y-peak)*.51&&((x+y)%11<3))dot(x,y,l)
+    }
+   }
+ }
+ }
+ for(let i=0;i<w+44;i+=26)ridge(i,69+r(10),25+r(14),false)
+ ridge(Math.floor(w*.225),51,Math.floor(w*.174),true)
+ ridge(Math.floor(w*.81),55,Math.floor(w*.17),true)
+ ridge(Math.floor(w*.678),42,Math.floor(w*.205),true)
+ for(let x=0;x<w;x++){
+ let y=Math.round(84+2*Math.sin(x*.114)+3*Math.cos(x*.048))
+ rect(x,y,1,hz-y,28);rect(x,Math.min(91,y+3-r(4)),1,hz-y+2,night?1:14)
+ }
+ function pine(x,y,size,shade){
+ let a=shade?0:23,b=shade?23:24,c=shade?24:night?12:26
+ rect(x-1,y-size+2,2,size,16)
+ for(let j=0;j<5;j++){
+ let start=y-size+Math.floor(j*size*.145),h=Math.ceil(size*(.21+j*.018)),half=1+Math.floor(size*(.053+j*.026))
+ for(let k=0;k<h;k++){
+ let span=Math.floor((k/h)**1.3*half)+r(2)
+ bar(x-span,start+k,span*2+1,a)
+ let left=x<sun?x+span:x-span
+ bar(x<sun?left-Math.floor(span*.66):left,start+k,Math.ceil(span*.67)+1,b)
+ if(k%3!==0&&span>1)dot(left,start+k,c)
+ }
+ }
+ }
+ for(let x=0;x<w;x++){
+ let edge=Math.min(x,w-x),base=w*.19
+ if(edge<base){let y=hz-2-Math.round((1-edge/base)*10)
+ rect(x,y,1,hz+3-y,23)
+ if(x%4===0)pine(x,hz,7+Math.round(24*(1-edge/base))+r(10),false)}
+ }
+ for(let i=0;i<8;i++){let x=Math.floor(Math.min(63,w*.18)*rnd())
+ pine(x,92,20+r(27),i%2);pine(w-1-x,93,22+r(32),i%2)}
+ function lodge(x,y){
+ rect(x-3,y+1,40,3,0);rect(x,y-16,34,18,16);rect(x+2,y-15,29,15,18)
+ for(let i=0;i<6;i++)bar(x,y-3*i,33,17)
+ rect(x+25,y-28,4,12,16);bar(x+24,y-28,6,0)
+ for(let i=0;i<12;i++){bar(x-3+i,y-14-i,39-2*i,0);bar(x-2+i,y-14-i,37-2*i,i%3===0?18:17);bar(x-2+i,y-14-i,3,20)}
+ bar(x+8,y-26,17,19);rect(x-2,y-14,38,2,0)
+ for(let off of [3,23]){
+ rect(x+off,y-11,8,8,0);rect(x+off+1,y-10,6,6,21)
+ rect(x+off+1,y-10,6,2,22);rect(x+off+3,y-10,1,6,17);bar(x+off+1,y-8,6,17)
+ }
+ rect(x+13,y-11,8,12,0);rect(x+14,y-10,6,11,16);rect(x+15,y-9,4,4,21);dot(x+18,y-2,21)
+ rect(x-3,y+1,57,2,16);bar(x-3,y+1,57,20)
+ for(let u of [36,46,53]){rect(x+u,y-2,2,7,0);bar(x+u,y-2,2,21)}
+ }
+ let house=Math.max(1,Math.round(w*.088)-15)
+ lodge(house,90)
+ pine(2,96,61,true);pine(w-3,96,57,true)
+ for(let i=0;i<Math.floor(w*.22);i++){
+ let x=i%2===0?Math.floor(rnd()*w*.14):w-1-Math.floor(rnd()*w*.15)
+ let y=90+r(5),wide=2+r(6)
+ rect(x,y,wide,3,0);bar(x,y,wide,i%3===0?17:24)
+ }
+ rect(0,96,w,120,10)
+ const lake=[night?11:12,night?10:11,night?14:10,night?0:14]
+ for(let y=96;y<195;y++){
+ let depth=(y-96)/99,base=Math.min(3,Math.floor(depth*3.8))
+ bar(0,y,w,lake[base])
+ for(let i=0;i<w/(8+depth*17);i++){
+ let x=r(w),len=1+r(3+depth*10)
+ bar(x,y,len,[lake[Math.max(0,base-1)],lake[Math.min(3,base+1)],night?12:13,11][r(4)])
+ }
+ if(y<137){
+ let shift=Math.round((y-96)*.82)
+ for(let i=0;i<w/15;i++){
+ let x=r(w)
+ if(x<w*.207||x>w*.83)p.drawImage(screen,x,92-shift,5,1,x+r(5)-2,y,5,1)
+ }
+ }
+ for(let i=0;i<3;i++){
+ let x=sun+Math.round((rnd()-.5)*(16+depth*46))
+ bar(x,y,1+r(5+7*depth),night?[27,13,4][i]:[9,20,6][i])
+ }
+ if(y<131&&y%2===0)bar(house+3+r(22),y,2+r(5),night?20:8)
+ }
+ // Rıhtım tahtaları ve halatlı babalar
+ rect(0,191,w,25,16);bar(0,190,w,0)
+ let side=night?2:18,light=night?4:20
+ for(let y=191;y<216;y++){
+ let n=y-191
+ for(let i=-13;i<=13;i++){
+ let gap=24+n*.44,x=Math.round(w/2+gap*(i+.35))
+ bar(x,y,gap-2,side);bar(x,y,2,17)
+ if(n===0||n===12)bar(x,y,gap-2,light)
+ if(n===13)bar(x,y,gap-2,16)
+ if(r(3)===0)bar(x+5+r(11),y,2+r(7),night?1:19)
+ }
+ }
+ for(let cx of [Math.floor(w*.064),w-Math.floor(w*.064)]){
+ rect(cx-11,171,23,30,0);rect(cx-9,171,19,27,16);rect(cx-8,173,11,24,18)
+ for(let j=-6;j<8;j+=4)rect(cx+j,174,2,22,17)
+ rect(cx-10,169,21,5,19);rect(cx-7,168,15,6,light);bar(cx-5,170,11,17);bar(cx-3,171,6,20)
+ for(let j=0;j<6;j++){let x=cx-12+j*4;rect(x,185,5,6,0);rect(x,184,4,5,19);rect(x+1,184,3,3,21)}
+ }
+ viewCache={screen,w,h,night,sun,house}
+ return viewCache
+}
+function lakeFX(){
+ let {screen,w,h,night,sun,house}=prepareLake()
+ ctx.drawImage(screen,0,0,W,H)
+ let sx=W/w,sy=H/h
+ for(let i=0;i<42;i++){
+ let y=99+(i*37)%88,x=sun+Math.round(Math.sin(t*1.5+i*163)*(7+(y-99)*.22))
+ pix(x*sx,y*sy,(2+i%5)*sx,sy,night?'#adf8ff':'#fff5ad')
+ }
+ for(let i=0;i<4;i++){
+ let k=(i*6+Math.floor(t*6))%24
+ pix((house+26+Math.floor(k*.39)+Math.round(Math.sin(k*.36)))*sx,(61-k)*sy,(1+Math.floor(k/7))*sx,sy,night?'#7882be':'#ffd278')
+ }
+ if(night)for(let i=0;i<23;i++){
+ let x=(i*809)%w,y=(i*31)%44
+ if(Math.sin(t*1.72+i)>.77){pix(x*sx,(y-1)*sy,sx,sy*3,'#f9ffe8');pix((x-1)*sx,y*sy,sx*3,sy,'#f9ffe8')}
+ }
+}
+
+
+
 const sea=$('water'),ctx=sea.getContext('2d');let W,H,t=0,old=performance.now(),flat=false
 const waveDots=Array.from({length:93},()=>[Math.random(),rand(.45,.864),Math.random()*6,rand(.8,3)])
 function resize(){
 flat=innerWidth/innerHeight>1.1
-W=sea.width=Math.round(clamp(innerWidth/2.25,flat?490:220,900))
+W=sea.width=s.retro?Math.max(190,Math.round(216*innerWidth/innerHeight)):Math.round(clamp(innerWidth/2.25,flat?490:220,900))
 H=sea.height=Math.round(W*innerHeight/innerWidth)
 ctx.imageSmoothingEnabled=false
 }
@@ -1383,7 +1611,7 @@ ctx.restore()
 
 
 function draw(dt){
-ctx.clearRect(0,0,W,H);if(moonlit())sky()
+ctx.clearRect(0,0,W,H);if(s.retro)lakeFX();else if(moonlit())sky()
 for(let [x,y,b,z] of waveDots){
 let px=x*W+5*Math.sin(t*.6+b+y*20),py=H*y,shine=Math.sin(t*1.7+b*17)
 ctx.globalAlpha=clamp(.3+.34*shine,0,1)
